@@ -15,6 +15,9 @@ CI(n, Sd, pcc_in, pcc_out)
 
 \item{pcc_out}{pcc outside the group}
 }
+\value{
+An integer vector of critical indices.
+}
 \description{
 Critical index
 }

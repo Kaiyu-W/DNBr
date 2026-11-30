@@ -25,7 +25,7 @@ DNBcompute(
   cluster_fun = NULL,
   cluster_args = NULL,
   size_effect = TRUE,
-  precomputed_cor = FALSE
+  precomputed_cor = TRUE
 )
 }
 \arguments{
@@ -63,7 +63,7 @@ or a matrix merging bulk GEMs from at least three different sample}
 
 \item{quiet}{do not print output of process during calculation (against verbose), default FALSE}
 
-\item{fastMode}{avoid using for loop, rathan future-apply function, default FALSE; if TRUE, quiet will be set as TRUE
+\item{fastMode}{avoid using for-loop, rathan future-apply function, default FALSE; if TRUE, quiet will be set as TRUE
   
   Note: fastMode is designed to accelerate group-level computation via parallel processing. 
 
@@ -102,21 +102,29 @@ The names attribute of args gives the argument names. (same to base::do.call(arg
 
 \item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
 
-\item{precomputed_cor}{use pre-compute full correlation matrix for speed (may cost much space and/or time), default FALSE
+\item{precomputed_cor}{use pre-compute full correlation matrix for speed (may cost much space when fastMode=TRUE), default TRUE
 
-  Note: In parallel environments, pre-computing correlations for a large number of genes generates a large matrix/vector object.
+  Note: This parameter behaves differently across platforms:
 
-  This may lead to serialization failures (e.g., "long vectors not supported") when future::multisession
+  - On Linux/macOS (using multicore): Pre-computation is enabled by default internally 
 
-  or significant memory overhead during data transfer to worker processes.
+    because forked processes share memory efficiently. 
 
-  If you encounter such errors or have limited memory, consider setting
+    Setting this to TRUE has no additional effect unless you want to explicitly ensure caching. 
 
-  this to FALSE (on-demand calculation) or reducing n_cores to 1.
+    To disable it, set avoid_multicore = TRUE.
 
-  Use with caution if memory is limited; otherwise, it is recommended for future::multicore on Unix-like OS.  
+  - On Windows (or when avoid_multicore = TRUE): This parameter controls whether to 
 
-  Regardless of this setting, the correlation matrix is always stored in @cor_mat slot.}
+    compute and serialize the large correlation matrix. Use with caution on large datasets 
+
+    due to memory overhead or serialization failures (e.g., "long vectors not supported"). 
+
+    We recommend installing future.mirai for better stability if you enable this on Windows.
+
+  Regardless of this setting, the correlation matrix for highly variable genes 
+
+  is always stored in the @cor_mat slot for potential reuse in DNBfilter.}
 }
 \value{
 S3:DNB_output

@@ -17,7 +17,7 @@ mycor(x, y = NULL, method = c("pearson", "spearman"), ...)
 }
 \value{
 A Pearson correlation matrix. NA entries (e.g., zero-variance columns) are kept 
-(which never happened in theory). Does not handle missing values.
+  (which never happened in theory). Does not handle missing values.
 }
 \description{
 Fast Pearson (Spearman) correlation via BLAS crossprod

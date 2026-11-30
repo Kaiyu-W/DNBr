@@ -20,8 +20,10 @@
 #' @param n_cores inner number of cores used for parallel computation
 #' @param avoid_multicore same to DNBcompute
 #' @param precomputed_cor use pre-computed full correlation matrix to accelerate multi-process computation
-#'      Note: This saves calculation time but may cost significant memory for serialization, 
-#'      especially when using future::multisession. Use with caution if memory is limited or gene number is big.
+#'   Note: In myprocess, the correlation matrix is always computed for clustering. This parameter determines whether to flatten it into a vector for downstream parallel score computation.
+#'    - On Linux/macOS (multicore) or serial mode (n_cores=1): This is effectively always TRUE to leverage shared memory or avoid redundant calculation.
+#'    - On Windows/multisession: It respects the user's input to avoid serialization bottlenecks.
+#'   Use with caution if memory is limited or input large gene size when using serialization with future::multisession.
 #'
 #'
 myprocess <- function(
@@ -77,7 +79,9 @@ myprocess <- function(
 
     flat_cor_vec <- NULL
     gene_to_idx <- NULL
-    if (precomputed_cor) {
+    if (
+        precomputed_cor || (n_cores==1) || !(is_windows_os() || avoid_multicore)
+    ) {
         flat_cor_vec <- as.numeric(1 - dist)
         gene_to_idx <- seq(hig_gene)
         names(gene_to_idx) <- hig_gene
@@ -148,7 +152,16 @@ myprocess <- function(
 
     mycat("\tCompute all modules' score ...\n", quiet = quiet)
     if (fastMode && n_cores>1) {
-        optimal_plan <- if (is_windows_os() || avoid_multicore) future::multisession else future::multicore
+        optimal_plan <- if (is_windows_os() || avoid_multicore) {
+            if (requireNamespace("future.mirai", quietly = TRUE)) {
+                future.mirai::mirai_multisession
+            } else {
+                # warning("Note: 'future.mirai' is not installed. It is highly recommended for Windows/multisession users to avoid serialization errors with large objects.\nFalling back to future::multisession.")
+                future::multisession
+            }
+        } else {
+            future::multicore
+        }
         old_plan_inner <- future::plan(optimal_plan, workers = n_cores)
         # on.exit(future::plan(old_plan_inner), add = TRUE)
 
@@ -163,6 +176,8 @@ myprocess <- function(
                 },
                 params = param_list
             )
+        }, error = function(e) {
+            stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
         }, finally = {
             future::plan(old_plan_inner)
         })
@@ -361,7 +376,8 @@ compute_score_eachgroup <- function(
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param n_cores number of cores for parallel computation, default 1 (serial)
 #' @param avoid_multicore do not use future::multicore
-#' @param precomputed_cor use pre-compute full correlation matrix for speed
+#' @param precomputed_cor Passed to singleDNB to control on-demand correlation computation when cache is missed. 
+#'   See singleDNB for details on platform-specific behavior.
 #'
 #' @return DNB_obj
 #'
@@ -425,7 +441,12 @@ DNBcomputeSingle_DNB_obj <- function(
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param n_cores number of cores for parallel computation, default 1 (serial)
 #' @param avoid_multicore do not use future::multicore
-#' @param precomputed_cor use pre-compute full correlation matrix for speed
+#' @param precomputed_cor compute full correlation matrix if cache is invalid
+#'   Note: This function implements the smart parallel strategy:
+#'   1. If a valid cor_mat cache exists and matches the gene set, it is used directly.
+#'   2. If cache is missing/invalid:
+#'      - On Linux/macOS (multicore): It defaults to computing the matrix to accelerate via shared memory.
+#'      - On Windows/multisession: It only computes if precomputed_cor is TRUE.
 #'
 #' @return A list containing:
 #'   - score_mtx: the score matrix
@@ -469,7 +490,9 @@ singleDNB <- function(
         cor_full <- NULL
         if (has_valid_cache) {
             cor_full <- cor_mat[all_genes, all_genes]
-        } else if (precomputed_cor) {
+        } else if (
+            !(is_windows_os() || avoid_multicore) || precomputed_cor
+        ) {
             new_cor_mat <- cor_full <- mycor(data_tmp, method = "pearson")
         }
         if (!is.null(cor_full)) {
@@ -517,14 +540,23 @@ singleDNB <- function(
     )
 
     if (n_cores > 1 && length(module_list) > 1) {
-        optimal_plan <- if (is_windows_os() || avoid_multicore) future::multisession else future::multicore
+        optimal_plan <- if (is_windows_os() || avoid_multicore) {
+            if (requireNamespace("future.mirai", quietly = TRUE)) {
+                future.mirai::mirai_multisession
+            } else {
+                # warning("Note: 'future.mirai' is not installed. It is highly recommended for Windows/multisession users to avoid serialization errors with large objects.\nFalling back to future::multisession.")
+                future::multisession
+            }
+        } else {
+            future::multicore
+        }
         old_plan_inner <- future::plan(optimal_plan, workers = n_cores)
-
         # on.exit(future::plan(old_plan_inner), add = TRUE)
-        # score_list <- future.apply::future_lapply(module_list, work_func)
 
         score_list <- tryCatch({
             future.apply::future_lapply(module_list, work_func, params=param_list)
+        }, error = function(e) {
+            stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
         }, finally = {
             future::plan(old_plan_inner)
         })

@@ -130,6 +130,10 @@ NetworkCreate <- function(
         # stats::cor() / mycor() only output the correlation value
         # without p value
         # So use Hmisc::rcorr() to compute both two
+        if (!requireNamespace("Hmisc", quietly = TRUE)) {
+            stop("Hmisc is required if p_require=TRUE!")
+        }
+
         cor_res <- Hmisc::rcorr(data_t, type = method)
 
         feature_network <- cor_res[c('r', 'P')]
@@ -168,8 +172,8 @@ refNetworkCreate <- function(
 
     if (!is.null(prior_network)) {
         # filter the edges by existing ones in prior_network
-        nodes1 <- prior_network[, 1, drop = T]
-        nodes2 <- prior_network[, 2, drop = T]
+        nodes1 <- prior_network[, 1, drop = TRUE]
+        nodes2 <- prior_network[, 2, drop = TRUE]
         idx_fun <- function(x) {
             idx <- which(colnames(cor_mtx_sig) == x)
             ifelse(length(idx) == 0, NA, idx)
@@ -265,7 +269,7 @@ PCCsum <- function(feature, network, ignore_idx = NULL) {
 #' @param nFirstOrderNeighbor the least number of first-order neighbor(s) for each gene, default 3
 #' @param nSecondOrderNeighbor the least number of second-order neighbor(s) for each gene, default 1
 #' @param sED_scale whether to scale sED by standard deviation
-#' @param save_dir the directort for saving SSN network data.frame, default NULL (not save)
+#' @param save_dir the directory for saving SSN network data.frame, default NULL (not save)
 #' @param quiet do not print output of process during calculation (against verbose), default FALSE
 #'
 #' @return S4::SSN object, output will be stored in object@network
@@ -383,12 +387,12 @@ SSNcompute <- function(
 
         # save the result of single sample network
         if (save) {
-            file_tmp <- paste0("SSN_local_score_", ss_name, ".csv")
+            file_tmp <- file.path(save_dir, paste0("SSN_local_score_", ss_name, ".csv"))
             write.csv(
                 deltaNet_sig, 
                 file = file_tmp, 
-                col.names = T, 
-                row.names = T
+                col.names = TRUE, 
+                row.names = TRUE
             )
         }
 
@@ -484,7 +488,7 @@ SSNcompute <- function(
         local_module[module_sig, ss_name] <- 1
 
         # order by CI
-        idx_dec <- order(local_score_sig['CI', ], decreasing = T)
+        idx_dec <- order(local_score_sig['CI', ], decreasing = TRUE)
         local_scores[[ss_name]] <- t(
             local_score_sig[, idx_dec]
         )
@@ -643,7 +647,7 @@ SSNscore_default <- function(
     if (length(unique(meta[, 1])) == 1) 
         metaModule <- matrix(
             metaModule, 
-            byrow = T, nrow = 1, 
+            byrow = TRUE, nrow = 1, 
             dimnames = list(
                 unique(meta[, 1]), 
                 names(metaModule)

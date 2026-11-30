@@ -2,7 +2,7 @@
 % Please edit documentation in R/config.R
 \name{idx2flat}
 \alias{idx2flat}
-\title{convert gene pair indices to flat vector index (for as.dist output)}
+\title{Convert gene pair indices to flat vector index (for as.dist output)}
 \usage{
 idx2flat(i, j, N)
 }
@@ -17,5 +17,5 @@ idx2flat(i, j, N)
 An integer vector of positions in the flat correlation vector.
 }
 \description{
-convert gene pair indices to flat vector index (for as.dist output)
+Convert gene pair indices to flat vector index (for as.dist output)
 }

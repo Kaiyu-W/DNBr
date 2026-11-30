@@ -6,5 +6,5 @@
 \alias{DNBr-package}
 \title{Support for dgCMatrix sparse matrices}
 \description{
-Based on DNB theory, the package is designed to compute matrix data, such as that from several bulk-seq or scRNA-seq with multiple groups.
+Based on DNB theory, the package is designed to compute matrix data, such as that from several bulk-seq or scRNA-seq with multiple groups. It features BLAS-accelerated correlation computation and intelligent parallel strategies across different operating systems.
 }

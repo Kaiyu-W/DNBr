@@ -61,8 +61,10 @@ myprocess(
 \item{avoid_multicore}{same to DNBcompute}
 
 \item{precomputed_cor}{use pre-computed full correlation matrix to accelerate multi-process computation
-Note: This saves calculation time but may cost significant memory for serialization, 
-especially when using future::multisession. Use with caution if memory is limited or gene number is big.}
+Note: In myprocess, the correlation matrix is always computed for clustering. This parameter determines whether to flatten it into a vector for downstream parallel score computation.
+ - On Linux/macOS (multicore) or serial mode (n_cores=1): This is effectively always TRUE to leverage shared memory or avoid redundant calculation.
+ - On Windows/multisession: It respects the user's input to avoid serialization bottlenecks.
+Use with caution if memory is limited or input large gene size when using serialization with future::multisession.}
 }
 \description{
 the parameters come from inner DNBcompute

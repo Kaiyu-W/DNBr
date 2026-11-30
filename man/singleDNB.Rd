@@ -30,7 +30,12 @@ singleDNB(
 
 \item{avoid_multicore}{do not use future::multicore}
 
-\item{precomputed_cor}{use pre-compute full correlation matrix for speed}
+\item{precomputed_cor}{compute full correlation matrix if cache is invalid
+Note: This function implements the smart parallel strategy:
+1. If a valid cor_mat cache exists and matches the gene set, it is used directly.
+2. If cache is missing/invalid:
+   - On Linux/macOS (multicore): It defaults to computing the matrix to accelerate via shared memory.
+   - On Windows/multisession: It only computes if precomputed_cor is TRUE.}
 }
 \value{
 A list containing:

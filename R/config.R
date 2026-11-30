@@ -18,7 +18,7 @@ center_scale <- function(x) {
 #' @param ... Currently unused.
 #'
 #' @return A Pearson correlation matrix. NA entries (e.g., zero-variance columns) are kept 
-#' (which never happened in theory). Does not handle missing values.
+#'   (which never happened in theory). Does not handle missing values.
 #'
 mycor <- function(x, y = NULL, method = c("pearson", "spearman"), ...) {
     method <- match.arg(method)
@@ -47,6 +47,8 @@ mycor <- function(x, y = NULL, method = c("pearson", "spearman"), ...) {
 #' @param pcc_in pcc inside the group
 #' @param pcc_out pcc outside the group
 #'
+#' @return An integer vector of critical indices.
+#'
 CI <- function(n, Sd, pcc_in, pcc_out) {
     ci <- sqrt(n) * Sd * pcc_in / pcc_out # the original formula comes when n = 1
     ci[!is.finite(ci)] <- 0
@@ -71,7 +73,6 @@ mycat <- function(..., quiet = FALSE) {
     }
 }
 
-
 #' Detect if the operating system is Windows
 #'
 #' @return Logical. TRUE if Windows, FALSE otherwise.
@@ -80,8 +81,7 @@ is_windows_os <- function() {
     tolower(Sys.info()["sysname"]) == "windows"
 }
 
-
-#' convert gene pair indices to flat vector index (for as.dist output)
+#' Convert gene pair indices to flat vector index (for as.dist output)
 #'
 #' @param i integer vector representing the row indices of gene pairs
 #' @param j integer vector representing the column indices of gene pairs
@@ -93,4 +93,18 @@ idx2flat <- function(i, j, N) {
     r <- pmax(i, j)
     c <- pmin(i, j)
     as.integer((c - 1L) * N - (c * (c - 1L)) / 2L + r - c)
+}
+
+#' Check if a value is a finite integer
+#'
+#' @param x the value to check
+#' @param positive also checks if x > 0, default FALSE
+#'
+#' @return Logical. TRUE if x is an integer (and positive if required), FALSE otherwise.
+#'
+is_integer <- function(x, positive=FALSE) {
+    if (is.null(x)) return(FALSE)
+    if (is.na(x) || is.logical(x) || is.infinite(x)) return(FALSE)
+
+    (x %% 1 == 0) && (ifelse(positive, x>0, TRUE))
 }

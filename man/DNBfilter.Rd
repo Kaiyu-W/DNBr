@@ -13,7 +13,7 @@ DNBfilter(
   n_cores = -1,
   avoid_multicore = FALSE,
   only_inner_parallel = FALSE,
-  precomputed_cor = FALSE,
+  precomputed_cor = TRUE,
   quiet = FALSE
 )
 }
@@ -30,7 +30,9 @@ DNBfilter(
 
   Note: Since the updated @cor_mat slot enables accelerated correlation retrieval, 
 
-  setting fastMode is no longer strictly necessary for performance gains in many cases.}
+  setting fastMode is no longer strictly necessary for performance gains in many cases,
+
+  especially if cache hits occur.}
 
 \item{n_cores}{number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)}
 
@@ -38,17 +40,21 @@ DNBfilter(
 
 \item{only_inner_parallel}{use serial computation rather than outer parallel and all cores for inner parallel, default FALSE}
 
-\item{precomputed_cor}{use pre-compute full correlation matrix for speed (may cost much space and/or time), default FALSE
+\item{precomputed_cor}{attempt to compute full correlation matrix if cache is missed, default TRUE
 
-  Note: In parallel environments, pre-computing correlations for a large number of genes generates a large matrix/vector object.
+  Note: DNBfilter first checks if the input object's @cor_mat matches the required gene set.
 
-  This may lead to serialization failures (e.g., "long vectors not supported")
+  - If cache hits: It uses the cached matrix directly, bypassing this parameter.
 
-  or significant memory overhead during data transfer to worker processes.
+  - If cache misses (e.g., force_allgene = TRUE): It follows the platform-specific logic:
 
-  If you encounter such errors or have limited memory, consider setting
+    * On Linux/macOS (multicore): Defaults to computing the matrix for speed.
 
-  this to FALSE (on-demand calculation) or reducing n_cores to 1.}
+    * On Windows/multisession: Only computes if this parameter is TRUE.
+
+  If a new matrix is computed, it will automatically update the @cor_mat slot of the output object.
+
+  You can manage the cache manually using ComputeCorMat() and ClearCorMat() to optimize memory usage.}
 
 \item{quiet}{do not message}
 }

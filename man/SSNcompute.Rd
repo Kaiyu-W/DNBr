@@ -35,7 +35,7 @@ NULL (default) or a data.frame that has 2 columns of node couples}
 
 \item{sED_scale}{whether to scale sED by standard deviation}
 
-\item{save_dir}{the directort for saving SSN network data.frame, default NULL (not save)}
+\item{save_dir}{the directory for saving SSN network data.frame, default NULL (not save)}
 
 \item{quiet}{do not print output of process during calculation (against verbose), default FALSE}
 }

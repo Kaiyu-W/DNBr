@@ -27,7 +27,8 @@ DNBcomputeSingle_DNB_obj(
 
 \item{avoid_multicore}{do not use future::multicore}
 
-\item{precomputed_cor}{use pre-compute full correlation matrix for speed}
+\item{precomputed_cor}{Passed to singleDNB to control on-demand correlation computation when cache is missed. 
+See singleDNB for details on platform-specific behavior.}
 }
 \value{
 DNB_obj

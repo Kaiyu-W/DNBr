@@ -31,7 +31,7 @@
 #' @param minModule the min number of genes of the module meeting requirements
 #' @param maxModule the max number of genes of the module meeting requirements
 #' @param quiet do not print output of process during calculation (against verbose), default FALSE
-#' @param fastMode avoid using for loop, rathan future-apply function, default FALSE; if TRUE, quiet will be set as TRUE
+#' @param fastMode avoid using for-loop, rathan future-apply function, default FALSE; if TRUE, quiet will be set as TRUE
 #'   
 #'   Note: fastMode is designed to accelerate group-level computation via parallel processing. 
 #' 
@@ -62,21 +62,29 @@
 #' @param cluster_args a list of extra arguments to the cluster_fun call
 #'   The names attribute of args gives the argument names. (same to base::do.call(args))
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
-#' @param precomputed_cor use pre-compute full correlation matrix for speed (may cost much space and/or time), default FALSE
+#' @param precomputed_cor use pre-compute full correlation matrix for speed (may cost much space when fastMode=TRUE), default TRUE
 #' 
-#'   Note: In parallel environments, pre-computing correlations for a large number of genes generates a large matrix/vector object.
+#'   Note: This parameter behaves differently across platforms:
 #' 
-#'   This may lead to serialization failures (e.g., "long vectors not supported") when future::multisession
+#'   - On Linux/macOS (using multicore): Pre-computation is enabled by default internally 
 #' 
-#'   or significant memory overhead during data transfer to worker processes.
+#'     because forked processes share memory efficiently. 
 #' 
-#'   If you encounter such errors or have limited memory, consider setting
+#'     Setting this to TRUE has no additional effect unless you want to explicitly ensure caching. 
 #' 
-#'   this to FALSE (on-demand calculation) or reducing n_cores to 1.
+#'     To disable it, set avoid_multicore = TRUE.
 #' 
-#'   Use with caution if memory is limited; otherwise, it is recommended for future::multicore on Unix-like OS.  
+#'   - On Windows (or when avoid_multicore = TRUE): This parameter controls whether to 
 #' 
-#'   Regardless of this setting, the correlation matrix is always stored in @cor_mat slot.
+#'     compute and serialize the large correlation matrix. Use with caution on large datasets 
+#' 
+#'     due to memory overhead or serialization failures (e.g., "long vectors not supported"). 
+#' 
+#'     We recommend installing future.mirai for better stability if you enable this on Windows.
+#' 
+#'   Regardless of this setting, the correlation matrix for highly variable genes 
+#' 
+#'   is always stored in the @cor_mat slot for potential reuse in DNBfilter.
 #'
 #' @return S3:DNB_output
 #'
@@ -110,22 +118,23 @@ DNBcompute <- function(
     cluster_fun = NULL,
     cluster_args = NULL,
     size_effect = TRUE,
-    precomputed_cor = FALSE
+    precomputed_cor = TRUE
 ) {
+    # step1. parameters config
     high_method <- match.arg(high_method)
     cutree_method <- match.arg(cutree_method)
 
-    if ((n_cores==-1 || n_cores>1) && !fastMode) {
-        message("Parallel processing (n_cores > 1) requires fastMode = TRUE. Forcing n_cores = 1.")
+    if (!is_integer(n_cores))
+        stop("ERROR n_cores! Should be an integer!")
+    if (!is_integer(minModule, positive=TRUE))
+        stop("ERROR minModule! Should be a positive integer!")
+    if (!is_integer(maxModule, positive=TRUE))
+        stop("ERROR maxModule! Should be a positive integer!")
+    if ((n_cores!=1) && !fastMode) {
+        warning("Parallel processing (n_cores > 1) requires fastMode = TRUE. Forcing n_cores = 1.")
         n_cores <- 1
     }
-    if (fastMode & !quiet) {
-        message("quiet will be set as TRUE if fastMode set as TRUE!")
-        quiet <- TRUE
-    }
     
-    # step1. parameters config
-    # if (!is.matrix(data) && !is.data.frame(data))
     if (!is(data, "Matrix") && !is.matrix(data) && !is.data.frame(data))
         stop("ERROR data input! Should be matrix or data.frame!")
     if (is.null(allgenes))
@@ -200,7 +209,7 @@ DNBcompute <- function(
     # step2. process computation in order of meta
     # check workers
     if (fastMode) {
-        if (is.null(n_cores) || n_cores < 1) {
+        if (n_cores < 1) {
             total_cores <- parallel::detectCores() - 1
             n_cores <- min(total_cores, length(group))
             
@@ -219,7 +228,7 @@ DNBcompute <- function(
                 }
             }
         } else {
-            total_cores <- n_cores
+            total_cores <- as.integer(n_cores)
             n_cores <- min(total_cores, length(group))
 
             if (only_inner_parallel) {
@@ -236,6 +245,10 @@ DNBcompute <- function(
         inner_workers <- 1
     }
     if (n_cores == 1) fastMode <- FALSE
+    if (fastMode && !quiet) {
+        message("quiet will be set as TRUE if fastMode set as TRUE!")
+        quiet <- TRUE
+    }
 
     work_func <- function(task, params, quiet_) {
         mycat('Now run ', task$name, '\n', sep = '', quiet = quiet_)
@@ -259,21 +272,37 @@ DNBcompute <- function(
         minModule = minModule, maxModule = maxModule, 
         avoid_multicore = avoid_multicore, n_cores = inner_workers,
         cluster_fun = cluster_fun, cluster_args = cluster_args, 
-        size_effect = size_effect, precomputed_cor = precomputed_cor, 
+        size_effect = size_effect, 
+        precomputed_cor = ifelse(is_windows_os() || avoid_multicore, precomputed_cor, TRUE), # precomputed_cor only works on Windows/multisession, while it shoule be always TRUE when forks on Unix-like OS
         quiet = quiet
     )
 
     if (fastMode && !only_inner_parallel) {
-        optimal_plan <- if (is_windows_os() || avoid_multicore) future::multisession else future::multicore
+        optimal_plan <- if (is_windows_os() || avoid_multicore) {
+            if (requireNamespace("future.mirai", quietly = TRUE)) {
+                future.mirai::mirai_multisession
+            } else {
+                warning("Note: 'future.mirai' is not installed. It is highly recommended for Windows/multisession users to avoid serialization errors with large objects.\nFalling back to future::multisession.")
+                future::multisession
+            }
+        } else {
+            future::multicore
+        }
         old_plan <- future::plan(optimal_plan, workers = n_cores)
-        on.exit(future::plan(old_plan), add = TRUE)
+        # on.exit(future::plan(old_plan), add = TRUE)
 
-        DNB_output_list <- future.apply::future_lapply(
-            task_data_list, 
-            work_func,
-            params = c(param_list, fastMode = inner_workers>1),
-            quiet_ = TRUE
-        )
+        DNB_output_list <- tryCatch({
+            future.apply::future_lapply(
+                task_data_list, 
+                work_func,
+                params = c(param_list, fastMode = inner_workers>1),
+                quiet_ = TRUE
+            )
+        }, error = function(e) {
+            stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
+        }, finally = {
+            future::plan(old_plan)
+        })
     } else {
         DNB_output_list <- lapply(
             task_data_list, 
@@ -315,21 +344,27 @@ DNBcompute <- function(
 #' 
 #'   Note: Since the updated @cor_mat slot enables accelerated correlation retrieval, 
 #' 
-#'   setting fastMode is no longer strictly necessary for performance gains in many cases.
+#'   setting fastMode is no longer strictly necessary for performance gains in many cases,
+#' 
+#'   especially if cache hits occur.
 #' @param n_cores number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)
 #' @param avoid_multicore do not use future::multicore, default FALSE
 #' @param only_inner_parallel use serial computation rather than outer parallel and all cores for inner parallel, default FALSE
-#' @param precomputed_cor use pre-compute full correlation matrix for speed (may cost much space and/or time), default FALSE
+#' @param precomputed_cor attempt to compute full correlation matrix if cache is missed, default TRUE
 #' 
-#'   Note: In parallel environments, pre-computing correlations for a large number of genes generates a large matrix/vector object.
+#'   Note: DNBfilter first checks if the input object's @cor_mat matches the required gene set.
 #' 
-#'   This may lead to serialization failures (e.g., "long vectors not supported")
+#'   - If cache hits: It uses the cached matrix directly, bypassing this parameter.
 #' 
-#'   or significant memory overhead during data transfer to worker processes.
+#'   - If cache misses (e.g., force_allgene = TRUE): It follows the platform-specific logic:
 #' 
-#'   If you encounter such errors or have limited memory, consider setting
+#'     * On Linux/macOS (multicore): Defaults to computing the matrix for speed.
 #' 
-#'   this to FALSE (on-demand calculation) or reducing n_cores to 1.
+#'     * On Windows/multisession: Only computes if this parameter is TRUE.
+#' 
+#'   If a new matrix is computed, it will automatically update the @cor_mat slot of the output object.
+#' 
+#'   You can manage the cache manually using ComputeCorMat() and ClearCorMat() to optimize memory usage.
 #' @param quiet do not message
 #'
 #' @return S3:DNB_output
@@ -352,19 +387,23 @@ DNBfilter <- function(
     n_cores = -1,
     avoid_multicore = FALSE,
     only_inner_parallel = FALSE,
-    precomputed_cor = FALSE,
+    precomputed_cor = TRUE,
     quiet = FALSE
 ) {
     if (!is(DNB_output, "DNB_output"))
         stop("ERROR input! Should be S3-DNB_output!")
-    if ((n_cores==-1 || n_cores>1) && !fastMode) {
-        message("Parallel processing (n_cores > 1) requires fastMode = TRUE. Forcing n_cores = 1.")
+    if (!is.numeric(ntop) || !is.finite(ntop))
+        stop("ERROR ntop! Should be a finite number!")
+    if (!is_integer(n_cores))
+        stop("ERROR n_cores! Should be an integer!")
+    if ((n_cores!=1) && !fastMode) {
+        warning("Parallel processing (n_cores > 1) requires fastMode = TRUE. Forcing n_cores = 1.")
         n_cores <- 1
     }
 
     group <- names(DNB_output)
     if (fastMode) {
-        if (is.null(n_cores) || n_cores < 1) {
+        if (n_cores < 1) {
             total_cores <- parallel::detectCores() - 1
             n_cores <- min(total_cores, length(group))
             
@@ -383,7 +422,7 @@ DNBfilter <- function(
                 }
             }
         } else {
-            total_cores <- n_cores
+            total_cores <- as.integer(n_cores)
             n_cores <- min(total_cores, length(group))
 
             if (only_inner_parallel) {
@@ -480,16 +519,31 @@ DNBfilter <- function(
     }
 
     if (fastMode && !only_inner_parallel) {
-        optimal_plan <- if (is_windows_os() || avoid_multicore) future::multisession else future::multicore
+        optimal_plan <- if (is_windows_os() || avoid_multicore) {
+            if (requireNamespace("future.mirai", quietly = TRUE)) {
+                future.mirai::mirai_multisession
+            } else {
+                warning("Note: 'future.mirai' is not installed. It is highly recommended for Windows/multisession users to avoid serialization errors with large objects.\nFalling back to future::multisession.")
+                future::multisession
+            }
+        } else {
+            future::multicore
+        }
         old_plan <- future::plan(optimal_plan, workers = n_cores)
-        on.exit(future::plan(old_plan), add = TRUE)
+        # on.exit(future::plan(old_plan), add = TRUE)
         
-        DNB_output_new <- future.apply::future_lapply(
-            task_data_list, 
-            work_func,
-            params = param_list,
-            quiet_ = TRUE
-        )
+        DNB_output_new <- tryCatch({
+            future.apply::future_lapply(
+                task_data_list, 
+                work_func,
+                params = param_list,
+                quiet_ = TRUE
+            )
+        }, error = function(e) {
+            stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
+        }, finally = {
+            future::plan(old_plan)
+        })
     } else {
         DNB_output_new <- lapply(
             task_data_list, 
