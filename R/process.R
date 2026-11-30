@@ -174,7 +174,8 @@ myprocess <- function(
                         c(list(group_in = names(which(cut_sle == i))), params)
                     )
                 },
-                params = param_list
+                params = param_list,
+                future.packages = c("Matrix", "methods", "DNBr")
             )
         }, error = function(e) {
             stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
@@ -188,7 +189,7 @@ myprocess <- function(
         score_mtx <- score_mtx_tmp
     } else {
         param_list$precomputed_cor <- TRUE
-        
+
         for (count in seq(cut_sle_up2_1)) {
             i <- cut_sle_up2_1[count]
             if (i %% 50 == 0)
@@ -556,7 +557,7 @@ singleDNB <- function(
         # on.exit(future::plan(old_plan_inner), add = TRUE)
 
         score_list <- tryCatch({
-            future.apply::future_lapply(module_list, work_func, params=param_list)
+            future.apply::future_lapply(module_list, work_func, params=param_list, future.packages = c("Matrix", "methods", "DNBr"))
         }, error = function(e) {
             stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
         }, finally = {

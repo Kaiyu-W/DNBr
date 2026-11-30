@@ -300,7 +300,8 @@ DNBcompute <- function(
                 task_data_list, 
                 work_func,
                 params = c(param_list, fastMode = inner_workers>1),
-                quiet_ = TRUE
+                quiet_ = TRUE,
+                future.packages = c("Matrix", "methods", "DNBr")
             )
         }, error = function(e) {
             stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
@@ -545,7 +546,8 @@ DNBfilter <- function(
                 task_data_list, 
                 work_func,
                 params = param_list,
-                quiet_ = TRUE
+                quiet_ = TRUE,
+                future.packages = c("Matrix", "methods", "DNBr")
             )
         }, error = function(e) {
             stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
