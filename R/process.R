@@ -472,7 +472,11 @@ singleDNB <- function(
     all_module_genes <- unlist(module_list)
     if (!all(all_module_genes %in% all_genes)) {
         drop_module_genes <- setdiff(all_module_genes, all_genes)
-        warning("Cannot find genes: ", paste0(drop_module_genes, collapse = ','), "! Set force_allgene to use all genes, or make sure consistency between genes from modules and data!")
+        warning(
+            "Cannot find genes: ", 
+            paste0(drop_module_genes, collapse = ','), 
+            "! Set force_allgene to use all genes, or make sure consistency between genes from modules and data!"
+        )
         module_list <- lapply(
             module_list,
             function(x) setdiff(x, drop_module_genes)
@@ -557,7 +561,12 @@ singleDNB <- function(
         # on.exit(future::plan(old_plan_inner), add = TRUE)
 
         score_list <- tryCatch({
-            future.apply::future_lapply(module_list, work_func, params=param_list, future.packages = c("Matrix", "methods", "DNBr"))
+            future.apply::future_lapply(
+                module_list, 
+                work_func, 
+                params=param_list, 
+                future.packages = c("Matrix", "methods", "DNBr")
+            )
         }, error = function(e) {
             stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
         }, finally = {
