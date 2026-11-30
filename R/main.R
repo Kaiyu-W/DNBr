@@ -43,6 +43,10 @@
 #' 
 #'   to avoid nested concurrency issues and potential bugs associated with multi-process environments.
 #' @param n_cores number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)
+#' 
+#'   For optimal performance with multi-threaded BLAS, it is recommended to set this equal to the number of groups 
+#' 
+#'   (effectively disabling nested parallelism) while keeping precomputed_cor = TRUE.
 #' @param avoid_multicore use future::multisession but not future::multicore in inner parallel computation, 
 #' 
 #'   default FALSE (use future::multicore for Unix-like OS). 
@@ -348,6 +352,10 @@ DNBcompute <- function(
 #' 
 #'   especially if cache hits occur.
 #' @param n_cores number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)
+#' 
+#'   For optimal performance with multi-threaded BLAS, it is recommended to set this equal to the number of groups 
+#' 
+#'   (effectively disabling nested parallelism) while keeping precomputed_cor = TRUE.
 #' @param avoid_multicore do not use future::multicore, default FALSE
 #' @param only_inner_parallel use serial computation rather than outer parallel and all cores for inner parallel, default FALSE
 #' @param precomputed_cor attempt to compute full correlation matrix if cache is missed, default TRUE

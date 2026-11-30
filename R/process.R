@@ -187,6 +187,8 @@ myprocess <- function(
         rownames(score_mtx_tmp) <- rownames(score_mtx)
         score_mtx <- score_mtx_tmp
     } else {
+        param_list$precomputed_cor <- TRUE
+        
         for (count in seq(cut_sle_up2_1)) {
             i <- cut_sle_up2_1[count]
             if (i %% 50 == 0)
