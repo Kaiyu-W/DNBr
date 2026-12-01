@@ -73,7 +73,7 @@ myprocess <- function(
     # calculate distance (pcc)
     mycat("\tCalculating correlation matrix...\n", quiet = quiet)
     cor_sle <- mycor(sle_tab, method = "pearson")
-    diag(cor_sle) <- 0 # useless
+    # diag(cor_sle) <- 0 # useless
     dis_sle <- 1 - abs(cor_sle)
     dist <- as.dist(dis_sle)
 
