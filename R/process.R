@@ -50,8 +50,8 @@ myprocess <- function(
     data0 <- data
     data <- t(data0)
 
-    sd_all <- apply(data, 2, sd)
-    mean_all <- apply(data, 2, mean)
+    sd_all <- colSds(data) # apply(data, 2, sd)
+    mean_all <- colMeans(data) # apply(data, 2, mean)
     cv_all <- sd_all / mean_all
 
     # select genes
@@ -118,8 +118,7 @@ myprocess <- function(
     # calcute score
     size_up2_1 <- sapply(
         min(cut_sle):max(cut_sle),
-        function(x)
-            sum(cut_sle == x)
+        function(x) sum(cut_sle == x)
     ) > 1
     cut_sle_up2_1 <- (min(cut_sle):max(cut_sle))[size_up2_1]
     len_size_up2_1 <- length(cut_sle_up2_1)
@@ -488,8 +487,8 @@ singleDNB <- function(
     
     if (n_sample > 2) {
         data_tmp <- t(data) # cell x gene
-        sd_all <- apply(data_tmp, 2, sd)
-        mean_all <- apply(data_tmp, 2, mean)
+        sd_all <- colSds(data_tmp) # apply(data_tmp, 2, sd)
+        mean_all <- colMeans(data_tmp) # apply(data_tmp, 2, mean)
         cv_all <- sd_all / mean_all
         flat_cor_vec <- NULL
         gene_to_idx <- NULL

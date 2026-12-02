@@ -7,7 +7,7 @@
 mycor(x, y = NULL, method = c("pearson", "spearman"), ...)
 }
 \arguments{
-\item{x}{A numeric matrix. Sparse matrices are converted to dense.}
+\item{x}{A numeric (sparse) matrix. Sparse matrices are converted to dense.}
 
 \item{y}{An optional numeric matrix. If NULL, computes correlations among columns of x.}
 

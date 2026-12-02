@@ -7,10 +7,11 @@
 center_scale(x)
 }
 \arguments{
-\item{x}{A numeric matrix.}
+\item{x}{A numeric (sparse) matrix.
+Note: If x is sparse, the centering operation will result in a dense matrix.}
 }
 \value{
-A matrix with each column centered (mean = 0) and scaled to unit L2 norm.
+A dense matrix with each column centered (mean = 0) and scaled to unit L2 norm.
 }
 \description{
 Center and L2-normalize columns of a matrix

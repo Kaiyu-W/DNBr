@@ -42,7 +42,7 @@
 #'   In such cases, it is recommended to set n_cores equal to the number of groups (with inner cores = 1) 
 #' 
 #'   to avoid nested concurrency issues and potential bugs associated with multi-process environments.
-#' @param n_cores number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)
+#' @param n_cores number of cores used for nested-parallel computation, default 1 (-1 means all available cores minus 1)
 #' 
 #'   For optimal performance with multi-threaded BLAS, it is recommended to set this equal to the number of groups 
 #' 
@@ -115,7 +115,7 @@ DNBcompute <- function(
     maxModule = 60,
     quiet = FALSE,
     fastMode = FALSE,
-    n_cores = -1,
+    n_cores = 1,
     avoid_multicore = FALSE,
     only_inner_parallel = FALSE,
     writefile = FALSE,
@@ -352,7 +352,7 @@ DNBcompute <- function(
 #'   setting fastMode is no longer strictly necessary for performance gains in many cases,
 #' 
 #'   especially if cache hits occur.
-#' @param n_cores number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)
+#' @param n_cores number of cores used for nested-parallel computation, default 1 (-1 means all available cores minus 1)
 #' 
 #'   For optimal performance with multi-threaded BLAS, it is recommended to set this equal to the number of groups 
 #' 
@@ -393,7 +393,7 @@ DNBfilter <- function(
     force_allgene = FALSE,
     size_effect = TRUE,
     fastMode = FALSE,
-    n_cores = -1,
+    n_cores = 1,
     avoid_multicore = FALSE,
     only_inner_parallel = FALSE,
     precomputed_cor = TRUE,

@@ -18,7 +18,7 @@ DNBcompute(
   maxModule = 60,
   quiet = FALSE,
   fastMode = FALSE,
-  n_cores = -1,
+  n_cores = 1,
   avoid_multicore = FALSE,
   only_inner_parallel = FALSE,
   writefile = FALSE,
@@ -75,7 +75,11 @@ or a matrix merging bulk GEMs from at least three different sample}
 
   to avoid nested concurrency issues and potential bugs associated with multi-process environments.}
 
-\item{n_cores}{number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)}
+\item{n_cores}{number of cores used for nested-parallel computation, default 1 (-1 means all available cores minus 1)
+
+  For optimal performance with multi-threaded BLAS, it is recommended to set this equal to the number of groups 
+
+  (effectively disabling nested parallelism) while keeping precomputed_cor = TRUE.}
 
 \item{avoid_multicore}{use future::multisession but not future::multicore in inner parallel computation, 
 

@@ -10,7 +10,7 @@ DNBfilter(
   force_allgene = FALSE,
   size_effect = TRUE,
   fastMode = FALSE,
-  n_cores = -1,
+  n_cores = 1,
   avoid_multicore = FALSE,
   only_inner_parallel = FALSE,
   precomputed_cor = TRUE,
@@ -34,7 +34,11 @@ DNBfilter(
 
   especially if cache hits occur.}
 
-\item{n_cores}{number of cores used for nested-parallel computation, default -1 (use all available cores minus 1)}
+\item{n_cores}{number of cores used for nested-parallel computation, default 1 (-1 means all available cores minus 1)
+
+  For optimal performance with multi-threaded BLAS, it is recommended to set this equal to the number of groups 
+
+  (effectively disabling nested parallelism) while keeping precomputed_cor = TRUE.}
 
 \item{avoid_multicore}{do not use future::multicore, default FALSE}
 

@@ -1,7 +1,7 @@
 Package: DNBr
 Type: Package
 Title: Compute the Dynamic Network Biomarkers (DNB) model
-Version: 0.2.0
+Version: 0.2.1
 Author: person(given = 'Kaiyu', family = 'Wang', role = 'aut', email = "wangkaiyu201@mails.ucas.ac.cn")
 Maintainer: ChenLab <lnchen@sjtu.edu.cn>
 Description: Based on DNB theory, the package is designed to compute matrix data, such as that from several bulk-seq or scRNA-seq with multiple groups. It features BLAS-accelerated correlation computation and intelligent parallel strategies across different operating systems.
@@ -15,4 +15,4 @@ NeedsCompilation: no
 Imports: ggplot2, cowplot, methods, stats, utils, Matrix, future,
         future.apply, parallel
 Depends: R (>= 2.10)
-Packaged: 2026-12-01 04:08:46 UTC; kaiyu
+Packaged: 2026-12-02 09:11:50 UTC; kaiyu
