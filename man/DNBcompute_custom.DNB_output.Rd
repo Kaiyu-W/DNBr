@@ -19,7 +19,7 @@
 \arguments{
 \item{data}{existing S3:DNB_output object}
 
-\item{module_list}{a list of module genes}
+\item{module_list}{a customized list of module gene}
 
 \item{meta}{not use}
 

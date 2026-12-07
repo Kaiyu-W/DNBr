@@ -843,52 +843,110 @@ DNBcompute_custom.default <- function(
     cor_mat_list = NULL,
     ...
 ) {
-    # if (!is.matrix(data) && !is.data.frame(data))
     if (!is(data, "Matrix") && !is.matrix(data) && !is.data.frame(data))
         stop("ERROR data input! Should be matrix or data.frame!")
     if (!is.data.frame(meta))
         meta <- as.data.frame(meta) # if meta is a vector with names
-    if (!is.list(module_list))
-        stop("ERROR module_list! Please input a list!")
-    if (!all(unique(unlist(module_list)) %in% rownames(data)))
-        stop("ERROR module_list! Please check the all names of module_list or the rownames of data input!")
     if (!all(colnames(data) %in% rownames(meta)))
         stop("ERROR meta! Please check the rownames of meta df (or names of meta vector) or the colnames of data input!")
     if (ncol(meta) != 1)
         stop("ERROR meta! Meta df only has one column!")
-    if (!is.null(meta_levels))
-        if (!all(meta_levels %in% meta[, 1]))
-            stop("ERROR meta_levels! Should be equal to meta!")
 
     if (is.null(meta_levels)) {
         meta <- meta[order(meta[, 1], decreasing = TRUE), , drop = FALSE]
         meta_levels <- unique(meta[, 1])
     } else {
+        if (!all(meta_levels %in% meta[, 1]))
+            stop("ERROR meta_levels! Should be equal to meta!")
         meta_tmp <- meta[1, , drop = FALSE]
         rownames(meta_tmp) <- 'NA'
         for (i in meta_levels) {
-            meta_tmp_tmp <- meta[meta[, 1] == i, , drop = FALSE]
-            meta_tmp_tmp <- meta_tmp_tmp[order(rownames(meta_tmp_tmp), decreasing = TRUE), , drop = FALSE]
-            meta_tmp <- rbind(meta_tmp, meta_tmp_tmp)
+            sub <- meta[meta[, 1] == i, , drop = FALSE]
+            sub <- sub[order(rownames(sub), decreasing = TRUE), , drop = FALSE]
+            meta_tmp <- rbind(meta_tmp, sub)
         }
         meta <- meta_tmp[-1, , drop = FALSE]
     }
 
-    if (!is.null(cor_mat_list)) {
+    group_vec <- meta[, 1]
+    data_list <- lapply(
+        meta_levels, 
+        function(g) {
+            cols <- rownames(meta)[group_vec == g]
+            data[, cols, drop = FALSE]
+        }
+    )
+    names(data_list) <- meta_levels
+
+    DNBcompute_custom(
+        data = data_list,
+        module_list = module_list,
+        meta = meta, # unuse
+        meta_levels = meta_levels,
+        force_allgene = TRUE,
+        size_effect = size_effect,
+        quiet = quiet,
+        cor_mat_list = cor_mat_list,
+        ...
+    )
+}
+
+#' Compute the Dynamic Network Biomarkers(DNB) model with customized Modules
+#'
+#' @param data a named list of gene expression matrices, names equal to meta_levels.
+#'      Each element can be a matrix, data.frame, or S4:Matrix (e.g. dgCMatrix).
+#' @param module_list a customized list of module gene
+#' @param meta not use
+#' @param meta_levels the order of meta group, default is names(data)
+#' @param force_allgene not use
+#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param quiet do not message
+#' @param cor_mat_list a named list of pre-computed correlation matrices
+#' @param ... other options for function DNBfilter()
+#'
+#' @return S3:DNB_output
+#' @method DNBcompute_custom list
+#' @export
+#'
+DNBcompute_custom.list <- function(
+    data,
+    module_list,
+    meta = NULL,
+    meta_levels = names(data),
+    force_allgene = TRUE,
+    size_effect = TRUE,
+    quiet = FALSE,
+    cor_mat_list = NULL,
+    ...
+) {
+    if (!is.list(data))
+        stop("ERROR data input! Should be a named list of matrices!")
+    if (is.null(names(data)))
+        stop("ERROR data input! List must be named by meta_levels!")
+    if (!all(meta_levels %in% names(data)))
+        stop("ERROR meta_levels! Should be a subset of names(data)!")
+    if (!is.list(module_list))
+        stop("ERROR module_list! Please input a list!")
+    all_genes <- unique(unlist(lapply(data, rownames)))
+    if (!all(unique(unlist(module_list)) %in% all_genes))
+        stop("ERROR module_list! Some genes not found in data rownames!")
+
+    if (is.null(cor_mat_list)) {
+        cor_mat_list <- vector("list", length(meta_levels))
+        names(cor_mat_list) <- meta_levels
+    } else {
         if (!is.list(cor_mat_list))
             stop("ERROR cor_mat_list! Should be a list!")
         if (!all(meta_levels %in% names(cor_mat_list)))
-            stop("ERROR cor_mat_list! Names should be equal to meta_levels (from meta)!")
+            stop("ERROR cor_mat_list! Names should cover meta_levels!")
     }
 
-    data <- data[, rownames(meta), drop = FALSE]
-
     module_len <- length(module_list)
-    if (module_len == 0) 
+    if (module_len == 0)
         stop("ERROR module_list! No elements!")
 
     if (is.null(names(module_list))) {
-        module_resource <- paste('USER_CUSTOMIZED', 1:module_len, sep = "_")
+        module_resource <- paste('USER_CUSTOMIZED', seq(module_len), sep = "_")
         message("The resource is named with prefix 'USER_CUSTOMIZED', so use group = 'USER_CUSTOMIZED' when DNBplot")
     } else {
         module_resource <- names(module_list)
@@ -896,27 +954,28 @@ DNBcompute_custom.default <- function(
 
     DNB_output <- list()
     for (i in meta_levels) {
-        data_tmp <- data[, rownames(meta)[meta[, 1] == i], drop = FALSE]
+        data_tmp <- data[[i]]
+        if (is.null(data_tmp) || ncol(data_tmp) == 0) {
+            warning("Group ", i, " has no samples, skipped.")
+            next
+        }
         data_tmp <- data.frame(data_tmp, check.names = FALSE)
-        current_cor_mat <- if(is.null(cor_mat_list)) NULL else cor_mat_list[[i]]
 
         DNB_output[[i]] <- mynew_dnb(
-            data = data_tmp, 
-            used_gene = rownames(data_tmp),
-            cor_mat = current_cor_mat,
-            pre_result = mynew.DNB_res(ntop = module_len), 
+            data = data_tmp,
+            used_gene = rownames(data_tmp), # all genes
+            cor_mat = cor_mat_list[[i]],
+            pre_result = mynew.DNB_res(ntop = module_len),
             result = mynew.DNB_res(ntop = module_len)
         )
-        # DNB_output[[i]]@pre_result@resource <- rep('USER_CUSTOMIZED', module_len)
         DNB_output[[i]]@pre_result@resource <- module_resource
         DNB_output[[i]]@pre_result@rank <- seq(module_list)
         DNB_output[[i]]@pre_result@MODULEs@MODULE <- module_list
         DNB_output[[i]]@pre_result@MODULEs@bestMODULE <- rep(TRUE, module_len)
     }
-    DNB_output <- mynew.DNB_output(group = meta_levels, list_obj = DNB_output)
-
-    DNB_output <- DNBfilter(DNB_output, ntop = module_len, size_effect = size_effect, quiet = quiet, ...)
-
+    DNB_output <- mynew.DNB_output(group = names(DNB_output), list_obj = DNB_output)
+    DNB_output <- DNBfilter(DNB_output, ntop = module_len, size_effect = size_effect, quiet = quiet, force_allgene = force_allgene, ...)
+    
     return(DNB_output)
 }
 
@@ -926,7 +985,6 @@ DNBcompute_custom.default <- function(
 #' @param module_list a customized list of module gene
 #' @param meta not use
 #' @param meta_levels not use
-#' @param module_list a list of module genes
 #' @param force_allgene whether force to use all genes from data, default TRUE
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
@@ -959,30 +1017,7 @@ DNBcompute_custom.DNB_output <- function(
     else
         lapply(object, function(x) x@data[x@used_gene, , drop = FALSE])
 
-    data <- data.frame()
-    meta_df <- data.frame()
-    for (i in seq(meta_levels)) {
-        data_i <- data_list[[i]]
-
-        # get data
-        data <- if (i == 1)
-            data_i
-        else
-            cbind(data, data_i)
-
-        # get meta
-        meta_tmp <- data.frame(
-            cell_id = colnames(data_i),
-            group = meta_levels[i],
-            stringsAsFactors = FALSE
-        )
-        
-        meta_df <- if (i == 1) meta_tmp else rbind(meta_df, meta_tmp)
-    }
-
-    # get meta
-    rownames(meta_df) <- meta_df$cell_id
-    meta <- meta_df[, "group", drop = FALSE]
+    names(data_list) <- meta_levels
 
     # get cor_mat
     cor_mat_list <- lapply(object, function(x) x@cor_mat)
@@ -990,10 +1025,11 @@ DNBcompute_custom.DNB_output <- function(
 
     # compute DNB
     object_new <- DNBcompute_custom(
-        data = data, 
-        meta = meta, 
+        data = data_list, 
         module_list = module_list, 
+        meta = meta, # unuse
         meta_levels = meta_levels,
+        force_allgene = force_allgene,
         size_effect = size_effect,
         quiet = quiet,
         cor_mat_list = cor_mat_list,
@@ -1001,7 +1037,7 @@ DNBcompute_custom.DNB_output <- function(
     )
 
     # combine the new object into the old one
-    for (group in meta_levels) {
+    for (group in names(object_new)) {
         object[[group]]@result <- combine_slot(
             x = object[[group]]@result, 
             y = object_new[[group]]@result
