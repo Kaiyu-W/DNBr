@@ -13,6 +13,7 @@ DNBcompute_custom(
   size_effect = TRUE,
   quiet = FALSE,
   cor_mat_list = NULL,
+  combine_result = TRUE,
   ...
 )
 }
@@ -29,7 +30,9 @@ DNBcompute_custom(
 
   use if data is gene expression matrix}
 
-\item{force_allgene}{whether force to use all genes from data, default TRUE}
+\item{force_allgene}{whether force to use all genes from data, default TRUE
+
+  It only works when data is S4:DNB_output.}
 
 \item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
 
@@ -40,6 +43,10 @@ DNBcompute_custom(
   If provided, these matrices will be used to accelerate computation. 
 
   Names of the list must match meta_levels. Default is NULL.}
+
+\item{combine_result}{combine the new result with existed @result, default TRUE
+
+  It only works when data is S4:DNB_output.}
 
 \item{...}{other options for function DNBfilter()}
 }

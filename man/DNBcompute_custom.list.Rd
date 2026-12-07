@@ -13,6 +13,7 @@
   size_effect = TRUE,
   quiet = FALSE,
   cor_mat_list = NULL,
+  combine_result = NULL,
   ...
 )
 }
@@ -33,6 +34,8 @@ Each element can be a matrix, data.frame, or S4:Matrix (e.g. dgCMatrix).}
 \item{quiet}{do not message}
 
 \item{cor_mat_list}{a named list of pre-computed correlation matrices}
+
+\item{combine_result}{not use}
 
 \item{...}{other options for function DNBfilter()}
 }

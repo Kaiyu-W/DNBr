@@ -9,10 +9,11 @@
   module_list,
   meta,
   meta_levels = NULL,
-  force_allgene = TRUE,
+  force_allgene = NULL,
   size_effect = TRUE,
   quiet = FALSE,
   cor_mat_list = NULL,
+  combine_result = NULL,
   ...
 )
 }
@@ -34,6 +35,8 @@ or a matrix merging bulk GEMs from at least three different sample}
 \item{quiet}{do not message}
 
 \item{cor_mat_list}{a named list of pre-computed correlation matrices}
+
+\item{combine_result}{not use}
 
 \item{...}{other params for DNBfilter()}
 }

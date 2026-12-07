@@ -826,6 +826,7 @@ ScoreExtract.DNB_output <- function(
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list a named list of pre-computed correlation matrices
+#' @param combine_result not use
 #' @param ... other params for DNBfilter()
 #'
 #' @return S3:DNB_output
@@ -837,10 +838,11 @@ DNBcompute_custom.default <- function(
     module_list, 
     meta, 
     meta_levels = NULL,
-    force_allgene = TRUE,
+    force_allgene = NULL,
     size_effect = TRUE,
     quiet = FALSE,
     cor_mat_list = NULL,
+    combine_result = NULL,
     ...
 ) {
     if (!is(data, "Matrix") && !is.matrix(data) && !is.data.frame(data))
@@ -883,7 +885,6 @@ DNBcompute_custom.default <- function(
         module_list = module_list,
         meta = meta, # unuse
         meta_levels = meta_levels,
-        force_allgene = TRUE,
         size_effect = size_effect,
         quiet = quiet,
         cor_mat_list = cor_mat_list,
@@ -902,6 +903,7 @@ DNBcompute_custom.default <- function(
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list a named list of pre-computed correlation matrices
+#' @param combine_result not use
 #' @param ... other options for function DNBfilter()
 #'
 #' @return S3:DNB_output
@@ -917,6 +919,7 @@ DNBcompute_custom.list <- function(
     size_effect = TRUE,
     quiet = FALSE,
     cor_mat_list = NULL,
+    combine_result = NULL,
     ...
 ) {
     if (!is.list(data))
@@ -959,7 +962,7 @@ DNBcompute_custom.list <- function(
             warning("Group ", i, " has no samples, skipped.")
             next
         }
-        data_tmp <- data.frame(data_tmp, check.names = FALSE)
+        # data_tmp <- data.frame(data_tmp, check.names = FALSE)
 
         DNB_output[[i]] <- mynew_dnb(
             data = data_tmp,
@@ -974,7 +977,7 @@ DNBcompute_custom.list <- function(
         DNB_output[[i]]@pre_result@MODULEs@bestMODULE <- rep(TRUE, module_len)
     }
     DNB_output <- mynew.DNB_output(group = names(DNB_output), list_obj = DNB_output)
-    DNB_output <- DNBfilter(DNB_output, ntop = module_len, size_effect = size_effect, quiet = quiet, force_allgene = force_allgene, ...)
+    DNB_output <- DNBfilter(DNB_output, ntop = module_len, size_effect = size_effect, quiet = quiet, ...)
     
     return(DNB_output)
 }
@@ -989,6 +992,7 @@ DNBcompute_custom.list <- function(
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list not use (automatically extracted from input DNB_output)
+#' @param combine_result combine the new result with existed @result, default TRUE
 #' @param ... other params
 #'
 #' @return S3:DNB_output
@@ -1004,6 +1008,7 @@ DNBcompute_custom.DNB_output <- function(
     size_effect = TRUE,
     quiet = FALSE,
     cor_mat_list = NULL,
+    combine_result = TRUE,
     ...
 ) {
     object <- data
@@ -1029,23 +1034,27 @@ DNBcompute_custom.DNB_output <- function(
         module_list = module_list, 
         meta = meta, # unuse
         meta_levels = meta_levels,
-        force_allgene = force_allgene,
+        # force_allgene = force_allgene,
+        # combine_result = combine_result,
         size_effect = size_effect,
         quiet = quiet,
         cor_mat_list = cor_mat_list,
         ...
     )
+    rm(data_list)
 
-    # combine the new object into the old one
-    for (group in names(object_new)) {
-        object[[group]]@result <- combine_slot(
-            x = object[[group]]@result, 
-            y = object_new[[group]]@result
-        )
+    if (combine_result) {
+        # combine the new object into the old one
+        for (group in names(object_new)) {
+            object_new[[group]]@result <- combine_slot(
+                x = object[[group]]@result, 
+                y = object_new[[group]]@result
+            )
+        }
     }
-
+    
     # return merged DNB_output
-    return(object)
+    return(object_new)
 }
 
 #' @title combine_slot
@@ -1099,9 +1108,7 @@ ClearCorMat.DNB_obj <- function(object) {
 #' @export
 #'
 ClearCorMat.DNB_output <- function(object) {
-    for (i in seq(object)) {
-        object[[i]] <- ClearCorMat(object[[i]])
-    }
+    object[] <- lapply(object, ClearCorMat)
 
     return(object)
 }
@@ -1111,6 +1118,8 @@ ClearCorMat.DNB_output <- function(object) {
 #' @param object existing S4:DNB_obj object
 #' @param method "pearson" (default) or "spearman"
 #' @param quiet suppress progress messages, default FALSE
+#' @param n_cores not use
+#' @param avoid_multicore not use
 #'
 #' @return S4:DNB_obj
 #' @method ComputeCorMat DNB_obj
@@ -1119,7 +1128,9 @@ ClearCorMat.DNB_output <- function(object) {
 ComputeCorMat.DNB_obj <- function(
     object, 
     method = c("pearson", "spearman"),
-    quiet = FALSE
+    quiet = FALSE,
+    n_cores = NULL,
+    avoid_multicore = NULL
 ) {
     method <- match.arg(method)
     if (is.null(object@data)) stop("DNB_obj@data has no data!")
@@ -1138,24 +1149,64 @@ ComputeCorMat.DNB_obj <- function(
 #' @param object existing S3:DNB_output object
 #' @param method "pearson" (default) or "spearman"
 #' @param quiet suppress progress messages, default FALSE
+#' @param n_cores number of cores for parallel computation, default 1 (serial)
+#' @param avoid_multicore do not use future::multicore, default FALSE
 #'
 #' @return S3:DNB_output
 #' @method ComputeCorMat DNB_output
 #' @export
 #'
 ComputeCorMat.DNB_output <- function(
-    object, 
+    object,
     method = c("pearson", "spearman"),
-    quiet = FALSE
+    quiet = FALSE,
+    n_cores = 1,
+    avoid_multicore = FALSE
 ) {
-    group <- names(object)
-    for (i in seq(group)) {
-        mycat("Processing group: ", group[i], "\n", sep = "", quiet = quiet)
-        object[[group[i]]] <- ComputeCorMat(
-            object[[group[i]]], 
-            method = method,
-            quiet = quiet
+    method <- match.arg(method)
+    group  <- names(object)
+    if (!is_integer(n_cores))
+        stop("ERROR n_cores! Should be an integer!")
+    if (n_cores < 1) {
+        n_cores <- max(1, min(parallel::detectCores() - 1, length(object)))
+    }
+
+    if (n_cores == 1 || length(object) <= 1) {
+        object[] <- lapply(
+            seq(object),
+            function(i) {
+                mycat("Processing group: ", group[i], "\n", sep = "", quiet = quiet)
+                ComputeCorMat(object[[i]], method = method, quiet = quiet)
+            }
         )
+    } else {
+        optimal_plan <- if (is_windows_os() || avoid_multicore) {
+            if (requireNamespace("future.mirai", quietly = TRUE)) {
+                future.mirai::mirai_multisession
+            } else {
+                future::multisession
+            }
+        } else {
+            future::multicore
+        }
+        old_plan_inner <- future::plan(optimal_plan, workers = n_cores)
+
+        object[] <- tryCatch({
+            future.apply::future_lapply(
+                seq(object),
+                function(i, object, method, quiet) {
+                    ComputeCorMat(object[[i]], method = method, quiet = TRUE)
+                },
+                object = object,
+                method = method,
+                quiet = quiet,
+                future.packages = c("Matrix", "methods", "DNBr")
+            )
+        }, error = function(e) {
+            stop("Parallel computation failed with error: ", conditionMessage(e), call. = FALSE)
+        }, finally = {
+            future::plan(old_plan_inner)
+        })
     }
 
     return(object)

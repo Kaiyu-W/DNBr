@@ -748,7 +748,7 @@ DNBplot <- function(
 #' @details input customized modules from a list of gene set(s)
 #' @details return a S3 object includes several S4 objects
 #'
-#' @param data input data, S4:DNB_output or gene expression matrix
+#' @param data input data, S3:DNB_output or gene expression matrix
 #' @param module_list a customized list of module gene
 #' @param meta a data.frame with rownames as cell-id as well as one column of group infomation, 
 #' 
@@ -757,6 +757,8 @@ DNBplot <- function(
 #' 
 #'   use if data is gene expression matrix
 #' @param force_allgene whether force to use all genes from data, default TRUE
+#' 
+#'   It only works when data is S3:DNB_output.
 #' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list a named list of pre-computed correlation matrices (gene x gene) corresponding to each group in meta_levels
@@ -764,6 +766,9 @@ DNBplot <- function(
 #'   If provided, these matrices will be used to accelerate computation. 
 #' 
 #'   Names of the list must match meta_levels. Default is NULL.
+#' @param combine_result combine the new result with existed @result, default TRUE
+#' 
+#'   It only works when data is S3:DNB_output.
 #' @param ... other options for function DNBfilter()
 #' 
 #' @return S3:DNB_output
@@ -789,6 +794,7 @@ DNBcompute_custom <- function(
     size_effect = TRUE,
     quiet = FALSE,
     cor_mat_list = NULL,
+    combine_result = TRUE,
     ...
 ) {
     UseMethod("DNBcompute_custom")
@@ -818,6 +824,12 @@ ClearCorMat <- function(object) {
 #' @param object S3:DNB_output or S4:DNB_obj
 #' @param method "pearson" (default) or "spearman"
 #' @param quiet suppress progress messages, default FALSE
+#' @param n_cores number of cores for parallel computation, default 1 (serial)
+#' 
+#'   It only works when data is S3:DNB_output.
+#' @param avoid_multicore do not use future::multicore, default FALSE
+#' 
+#'   It only works when data is S3:DNB_output.
 #' 
 #' @return The same object with DNB_obj@cor_mat updated with the computed matrix from DNB_obj@data.
 #'
@@ -828,7 +840,9 @@ ClearCorMat <- function(object) {
 ComputeCorMat <- function(
     object, 
     method = c("pearson", "spearman"), 
-    quiet = FALSE
+    quiet = FALSE,
+    n_cores = 1,
+    avoid_multicore = FALSE
 ) {
     UseMethod("ComputeCorMat")
 }

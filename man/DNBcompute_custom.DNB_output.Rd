@@ -13,6 +13,7 @@
   size_effect = TRUE,
   quiet = FALSE,
   cor_mat_list = NULL,
+  combine_result = TRUE,
   ...
 )
 }
@@ -32,6 +33,8 @@
 \item{quiet}{do not message}
 
 \item{cor_mat_list}{not use (automatically extracted from input DNB_output)}
+
+\item{combine_result}{combine the new result with existed @result, default TRUE}
 
 \item{...}{other params}
 }
