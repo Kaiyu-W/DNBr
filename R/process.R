@@ -74,8 +74,7 @@ myprocess <- function(
     mycat("\tCalculating correlation matrix...\n", quiet = quiet)
     cor_sle <- mycor(sle_tab, method = "pearson")
     # diag(cor_sle) <- 0 # useless
-    dis_sle <- 1 - abs(cor_sle)
-    dist <- as.dist(dis_sle)
+    dist <- as.dist(1 - abs(cor_sle))
 
     flat_cor_vec <- NULL
     gene_to_idx <- NULL
@@ -87,7 +86,7 @@ myprocess <- function(
         names(gene_to_idx) <- hig_gene
         sle_tab <- NULL # free memory for compute_score_eachgroup
     }
-    rm(data, dis_sle)
+    rm(data)
     
     dist[is.na(dist)] <- max(dist, na.rm = TRUE) * 1.01
     
