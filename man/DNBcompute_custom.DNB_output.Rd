@@ -26,9 +26,9 @@
 
 \item{meta_levels}{not use}
 
-\item{force_allgene}{whether force to use all genes from data, default TRUE}
+\item{force_allgene}{whether to force to use all genes from data, default TRUE}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{quiet}{do not message}
 

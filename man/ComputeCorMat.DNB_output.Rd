@@ -4,7 +4,13 @@
 \alias{ComputeCorMat.DNB_output}
 \title{Compute and store the full correlation matrix for caching.}
 \usage{
-\method{ComputeCorMat}{DNB_output}(object, method = c("pearson", "spearman"), quiet = FALSE)
+\method{ComputeCorMat}{DNB_output}(
+  object,
+  method = c("pearson", "spearman"),
+  quiet = FALSE,
+  n_cores = 1,
+  avoid_multicore = FALSE
+)
 }
 \arguments{
 \item{object}{existing S3:DNB_output object}
@@ -12,6 +18,10 @@
 \item{method}{"pearson" (default) or "spearman"}
 
 \item{quiet}{suppress progress messages, default FALSE}
+
+\item{n_cores}{number of cores for parallel computation, default 1 (serial)}
+
+\item{avoid_multicore}{do not use future::multicore, default FALSE}
 }
 \value{
 S3:DNB_output

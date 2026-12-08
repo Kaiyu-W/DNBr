@@ -29,7 +29,7 @@ Each element can be a matrix, data.frame, or S4:Matrix (e.g. dgCMatrix).}
 
 \item{force_allgene}{not use}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{quiet}{do not message}
 

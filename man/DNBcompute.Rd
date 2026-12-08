@@ -25,7 +25,8 @@ DNBcompute(
   cluster_fun = NULL,
   cluster_args = NULL,
   size_effect = TRUE,
-  precomputed_cor = TRUE
+  precomputed_cor = TRUE,
+  store_cor_mat = TRUE
 )
 }
 \arguments{
@@ -104,7 +105,7 @@ or a matrix merging bulk GEMs from at least three different sample}
 \item{cluster_args}{a list of extra arguments to the cluster_fun call
 The names attribute of args gives the argument names. (same to base::do.call(args))}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{precomputed_cor}{use pre-compute full correlation matrix for speed (may cost much space when fastMode=TRUE), default TRUE
 
@@ -124,11 +125,23 @@ The names attribute of args gives the argument names. (same to base::do.call(arg
 
     due to memory overhead or serialization failures (e.g., "long vectors not supported"). 
 
-    We recommend installing future.mirai for better stability if you enable this on Windows.
+    We recommend installing future.mirai for better stability if you enable this on Windows.}
 
-  Regardless of this setting, the correlation matrix for highly variable genes 
+\item{store_cor_mat}{whether to store the correlation matrix into @cor_mat slot, default TRUE
 
-  is always stored in the @cor_mat slot for potential reuse in DNBfilter.}
+  Note: If TRUE, the correlation matrix for highly variable genes is stored in the @cor_mat slot
+
+  for potential reuse in DNBfilter(). However, if RAM is insufficient when many genes (e.g. 36000+)
+
+  are provided, @cor_mat may consume a large amount of memory. In this case, it is recommended
+
+  to set store_cor_mat = FALSE (which sets @cor_mat to NULL instead of storing the computed matrix) 
+
+  and fastMode = FALSE (to run each meta group serially, so only one large matrix exists at a time).
+
+  If fastMode = TRUE, several matrices are computed simultaneously, which multiplies memory usage 
+
+  even when store_cor_mat = FALSE.}
 }
 \value{
 S3:DNB_output

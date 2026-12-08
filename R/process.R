@@ -24,6 +24,7 @@
 #'    - On Linux/macOS (multicore) or serial mode (n_cores=1): This is effectively always TRUE to leverage shared memory or avoid redundant calculation.
 #'    - On Windows/multisession: It respects the user's input to avoid serialization bottlenecks.
 #'   Use with caution if memory is limited or input large gene size when using serialization with future::multisession.
+#' @param store_cor_mat same to DNBcompute
 #'
 #'
 myprocess <- function(
@@ -44,7 +45,8 @@ myprocess <- function(
     size_effect,
     n_cores = 1,
     avoid_multicore = FALSE,
-    precomputed_cor = FALSE
+    precomputed_cor = FALSE,
+    store_cor_mat = TRUE
 ) {
     mycat("\tProcess ...\n", quiet = quiet)
     data0 <- data
@@ -242,7 +244,7 @@ myprocess <- function(
     res_obj <- mynew.DNB_obj(
         data = data0,
         used_gene = hig_gene,
-        cor_mat = cor_sle,
+        cor_mat = if (store_cor_mat) cor_sle else NULL,
         MEAN = score_mtx[1, ],
         SD = score_mtx[2, ],
         CV = score_mtx[3, ],
@@ -373,12 +375,14 @@ compute_score_eachgroup <- function(
 #'
 #' @param object S4:DNB_obj
 #' @param module_list a list of module genes
-#' @param force_allgene whether force to use all genes from data, default FALSE (use DNB_obj@used_gene)
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param force_allgene whether to force to use all genes from data, default FALSE (use DNB_obj@used_gene)
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param n_cores number of cores for parallel computation, default 1 (serial)
 #' @param avoid_multicore do not use future::multicore
 #' @param precomputed_cor Passed to singleDNB to control on-demand correlation computation when cache is missed. 
 #'   See singleDNB for details on platform-specific behavior.
+#' @param update_cor_mat whether to update the @cor_mat slot with the newly computed correlation matrix 
+#'   when the cache is missed, default TRUE. When FALSE, the existing @cor_mat is left unchanged (not cleared).
 #'
 #' @return DNB_obj
 #'
@@ -389,7 +393,8 @@ DNBcomputeSingle_DNB_obj <- function(
     size_effect = TRUE,
     n_cores = 1,
     avoid_multicore = FALSE,
-    precomputed_cor = FALSE
+    precomputed_cor = FALSE,
+    update_cor_mat = TRUE
 ) {
     data <- object@data
     used_gene <- object@used_gene
@@ -408,8 +413,10 @@ DNBcomputeSingle_DNB_obj <- function(
         avoid_multicore = avoid_multicore,
         precomputed_cor = precomputed_cor
     )
-    new_cor_mat <- res_list$new_cor_mat
-    if (!is.null(new_cor_mat)) object@cor_mat <- new_cor_mat
+    if (update_cor_mat) {
+        new_cor_mat <- res_list$new_cor_mat
+        if (!is.null(new_cor_mat)) object@cor_mat <- new_cor_mat
+    }
 
     score_mtx <- res_list$score_mtx
     Rank_all <- rank(-1 * score_mtx[6, ])
@@ -439,7 +446,7 @@ DNBcomputeSingle_DNB_obj <- function(
 #' @param module_list modules list
 #' @param cor_mat pre-computed correlation matrix (gene x gene), default NULL
 #' @param cor_vec named vector of correlation coefficient, when data has only one sample (col)
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param n_cores number of cores for parallel computation, default 1 (serial)
 #' @param avoid_multicore do not use future::multicore
 #' @param precomputed_cor compute full correlation matrix if cache is invalid
@@ -822,7 +829,7 @@ ScoreExtract.DNB_output <- function(
 #' @param meta a data.frame with rownames as cell-id as well as one column of group infomation
 #' @param meta_levels the order of meta group, default ordered by decreasing if NULL
 #' @param force_allgene not use
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list a named list of pre-computed correlation matrices
 #' @param combine_result not use
@@ -899,7 +906,7 @@ DNBcompute_custom.default <- function(
 #' @param meta not use
 #' @param meta_levels the order of meta group, default is names(data)
 #' @param force_allgene not use
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list a named list of pre-computed correlation matrices
 #' @param combine_result not use
@@ -987,8 +994,8 @@ DNBcompute_custom.list <- function(
 #' @param module_list a customized list of module gene
 #' @param meta not use
 #' @param meta_levels not use
-#' @param force_allgene whether force to use all genes from data, default TRUE
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param force_allgene whether to force to use all genes from data, default TRUE
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list not use (automatically extracted from input DNB_output)
 #' @param combine_result combine the new result with existed @result, default TRUE

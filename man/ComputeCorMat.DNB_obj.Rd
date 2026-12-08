@@ -4,7 +4,13 @@
 \alias{ComputeCorMat.DNB_obj}
 \title{Compute and store the full correlation matrix for caching.}
 \usage{
-\method{ComputeCorMat}{DNB_obj}(object, method = c("pearson", "spearman"), quiet = FALSE)
+\method{ComputeCorMat}{DNB_obj}(
+  object,
+  method = c("pearson", "spearman"),
+  quiet = FALSE,
+  n_cores = NULL,
+  avoid_multicore = NULL
+)
 }
 \arguments{
 \item{object}{existing S4:DNB_obj object}
@@ -12,6 +18,10 @@
 \item{method}{"pearson" (default) or "spearman"}
 
 \item{quiet}{suppress progress messages, default FALSE}
+
+\item{n_cores}{not use}
+
+\item{avoid_multicore}{not use}
 }
 \value{
 S4:DNB_obj

@@ -11,7 +11,8 @@
   size_effect = TRUE,
   n_cores = 1,
   avoid_multicore = FALSE,
-  precomputed_cor = FALSE
+  precomputed_cor = FALSE,
+  update_cor_mat = TRUE
 )
 }
 \arguments{
@@ -19,15 +20,17 @@
 
 \item{module_list}{a list of module genes}
 
-\item{force_allgene}{whether force to use all genes from data, default FALSE (use DNB_obj@used_gene)}
+\item{force_allgene}{whether to force to use all genes from data, default FALSE (use DNB_obj@used_gene)}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{n_cores}{number of cores for parallel computation, default 1 (serial)}
 
 \item{avoid_multicore}{do not use future::multicore, default FALSE}
 
 \item{precomputed_cor}{use pre-compute full correlation matrix for speed (may cost much space and/or time)}
+
+\item{update_cor_mat}{update the @cor_mat slot with the newly computed correlation matrix (if existed)}
 }
 \description{
 DNBcomputeSingle for DNB_obj

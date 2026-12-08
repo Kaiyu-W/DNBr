@@ -22,7 +22,8 @@ myprocess(
   size_effect,
   n_cores = 1,
   avoid_multicore = FALSE,
-  precomputed_cor = FALSE
+  precomputed_cor = FALSE,
+  store_cor_mat = TRUE
 )
 }
 \arguments{
@@ -65,6 +66,8 @@ Note: In myprocess, the correlation matrix is always computed for clustering. Th
  - On Linux/macOS (multicore) or serial mode (n_cores=1): This is effectively always TRUE to leverage shared memory or avoid redundant calculation.
  - On Windows/multisession: It respects the user's input to avoid serialization bottlenecks.
 Use with caution if memory is limited or input large gene size when using serialization with future::multisession.}
+
+\item{store_cor_mat}{same to DNBcompute}
 }
 \description{
 the parameters come from inner DNBcompute

@@ -30,7 +30,7 @@ or a matrix merging bulk GEMs from at least three different sample}
 
 \item{force_allgene}{not use}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{quiet}{do not message}
 

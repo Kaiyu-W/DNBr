@@ -14,6 +14,7 @@ DNBfilter(
   avoid_multicore = FALSE,
   only_inner_parallel = FALSE,
   precomputed_cor = TRUE,
+  update_cor_mat = TRUE,
   quiet = FALSE
 )
 }
@@ -22,9 +23,9 @@ DNBfilter(
 
 \item{ntop}{the numbers of modules to filter}
 
-\item{force_allgene}{whether force to use all genes from data, default FALSE (use the gene sets from output of DNBcompute)}
+\item{force_allgene}{whether to force to use all genes from data, default FALSE (use the gene sets from output of DNBcompute)}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{fastMode}{avoid using for loop, rather future-apply function, default FALSE
 
@@ -56,9 +57,15 @@ DNBfilter(
 
     * On Windows/multisession: Only computes if this parameter is TRUE.
 
-  If a new matrix is computed, it will automatically update the @cor_mat slot of the output object.
+  If a new matrix is computed, whether it is written back to the @cor_mat slot is controlled by update_cor_mat.
 
-  You can manage the cache manually using ComputeCorMat() and ClearCorMat() to optimize memory usage.}
+  Furthermore, you can manage the cache manually using ComputeCorMat() and ClearCorMat() to optimize memory usage.}
+
+\item{update_cor_mat}{update the @cor_mat with the newly computed correlation matrix when the cache is missed, default TRUE
+
+  Note: Set to FALSE to keep the existing @cor_mat unchanged (it is not cleared) and reduce memory usage, 
+
+  especially together with `fastMode = FALSE`. This is the counterpart of `store_cor_mat` in `DNBcompute()`.}
 
 \item{quiet}{do not message}
 }

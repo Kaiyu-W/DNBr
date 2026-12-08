@@ -24,7 +24,7 @@ singleDNB(
 
 \item{cor_vec}{named vector of correlation coefficient, when data has only one sample (col)}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{n_cores}{number of cores for parallel computation, default 1 (serial)}
 

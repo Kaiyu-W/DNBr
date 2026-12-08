@@ -4,7 +4,13 @@
 \alias{ComputeCorMat}
 \title{ComputeCorMat}
 \usage{
-ComputeCorMat(object, method = c("pearson", "spearman"), quiet = FALSE)
+ComputeCorMat(
+  object,
+  method = c("pearson", "spearman"),
+  quiet = FALSE,
+  n_cores = 1,
+  avoid_multicore = FALSE
+)
 }
 \arguments{
 \item{object}{S3:DNB_output or S4:DNB_obj}
@@ -12,6 +18,14 @@ ComputeCorMat(object, method = c("pearson", "spearman"), quiet = FALSE)
 \item{method}{"pearson" (default) or "spearman"}
 
 \item{quiet}{suppress progress messages, default FALSE}
+
+\item{n_cores}{number of cores for parallel computation, default 1 (serial)
+
+  It only works when data is S3:DNB_output.}
+
+\item{avoid_multicore}{do not use future::multicore, default FALSE
+
+  It only works when data is S3:DNB_output.}
 }
 \value{
 The same object with DNB_obj@cor_mat updated with the computed matrix from DNB_obj@data.

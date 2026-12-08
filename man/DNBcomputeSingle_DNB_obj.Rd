@@ -11,7 +11,8 @@ DNBcomputeSingle_DNB_obj(
   size_effect = TRUE,
   n_cores = 1,
   avoid_multicore = FALSE,
-  precomputed_cor = FALSE
+  precomputed_cor = FALSE,
+  update_cor_mat = TRUE
 )
 }
 \arguments{
@@ -19,9 +20,9 @@ DNBcomputeSingle_DNB_obj(
 
 \item{module_list}{a list of module genes}
 
-\item{force_allgene}{whether force to use all genes from data, default FALSE (use DNB_obj@used_gene)}
+\item{force_allgene}{whether to force to use all genes from data, default FALSE (use DNB_obj@used_gene)}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{n_cores}{number of cores for parallel computation, default 1 (serial)}
 
@@ -29,6 +30,9 @@ DNBcomputeSingle_DNB_obj(
 
 \item{precomputed_cor}{Passed to singleDNB to control on-demand correlation computation when cache is missed. 
 See singleDNB for details on platform-specific behavior.}
+
+\item{update_cor_mat}{whether to update the @cor_mat slot with the newly computed correlation matrix 
+when the cache is missed, default TRUE. When FALSE, the existing @cor_mat is left unchanged (not cleared).}
 }
 \value{
 DNB_obj

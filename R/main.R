@@ -65,7 +65,7 @@
 #'   If assigned, cutree_method and cutree_cutoff would be ignored
 #' @param cluster_args a list of extra arguments to the cluster_fun call
 #'   The names attribute of args gives the argument names. (same to base::do.call(args))
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param precomputed_cor use pre-compute full correlation matrix for speed (may cost much space when fastMode=TRUE), default TRUE
 #' 
 #'   Note: This parameter behaves differently across platforms:
@@ -85,10 +85,22 @@
 #'     due to memory overhead or serialization failures (e.g., "long vectors not supported"). 
 #' 
 #'     We recommend installing future.mirai for better stability if you enable this on Windows.
+#'
+#' @param store_cor_mat whether to store the correlation matrix into @cor_mat slot, default TRUE
 #' 
-#'   Regardless of this setting, the correlation matrix for highly variable genes 
+#'   Note: If TRUE, the correlation matrix for highly variable genes is stored in the @cor_mat slot
 #' 
-#'   is always stored in the @cor_mat slot for potential reuse in DNBfilter.
+#'   for potential reuse in DNBfilter(). However, if RAM is insufficient when many genes (e.g. 36000+)
+#' 
+#'   are provided, @cor_mat may consume a large amount of memory (about 9.7 GiB). In this case, it is 
+#' 
+#'   recommended to set store_cor_mat = FALSE (which sets @cor_mat to NULL instead of storing the computed matrix) 
+#' 
+#'   and fastMode = FALSE (to run each meta group serially, so only one large matrix exists at a time).
+#' 
+#'   If fastMode = TRUE, several matrices are computed simultaneously, which multiplies memory usage 
+#' 
+#'   even when store_cor_mat = FALSE.
 #'
 #' @return S3:DNB_output
 #'
@@ -122,7 +134,8 @@ DNBcompute <- function(
     cluster_fun = NULL,
     cluster_args = NULL,
     size_effect = TRUE,
-    precomputed_cor = TRUE
+    precomputed_cor = TRUE,
+    store_cor_mat = TRUE
 ) {
     # step1. parameters config
     high_method <- match.arg(high_method)
@@ -278,6 +291,7 @@ DNBcompute <- function(
         cluster_fun = cluster_fun, cluster_args = cluster_args, 
         size_effect = size_effect, 
         precomputed_cor = ifelse(is_windows_os() || avoid_multicore, precomputed_cor, TRUE), # precomputed_cor only works on Windows/multisession, while it shoule be always TRUE when forks on Unix-like OS
+        store_cor_mat = store_cor_mat,
         quiet = quiet
     )
 
@@ -343,8 +357,8 @@ DNBcompute <- function(
 #'
 #' @param DNB_output S3:DNB_output, from output of DNBcompute
 #' @param ntop the numbers of modules to filter
-#' @param force_allgene whether force to use all genes from data, default FALSE (use the gene sets from output of DNBcompute)
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param force_allgene whether to force to use all genes from data, default FALSE (use the gene sets from output of DNBcompute)
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param fastMode avoid using for loop, rather future-apply function, default FALSE
 #' 
 #'   Note: Since the updated @cor_mat slot enables accelerated correlation retrieval, 
@@ -371,9 +385,14 @@ DNBcompute <- function(
 #' 
 #'     * On Windows/multisession: Only computes if this parameter is TRUE.
 #' 
-#'   If a new matrix is computed, it will automatically update the @cor_mat slot of the output object.
+#'   If a new matrix is computed, whether it is written back to the @cor_mat slot is controlled by update_cor_mat.
 #' 
-#'   You can manage the cache manually using ComputeCorMat() and ClearCorMat() to optimize memory usage.
+#'   Furthermore, you can manage the cache manually using ComputeCorMat() and ClearCorMat() to optimize memory usage.
+#' @param update_cor_mat update the @cor_mat with the newly computed correlation matrix when the cache is missed, default TRUE
+#' 
+#'   Note: Set to FALSE to keep the existing @cor_mat unchanged (it is not cleared) and reduce memory usage, 
+#' 
+#'   especially together with `fastMode = FALSE`. This is the counterpart of `store_cor_mat` in `DNBcompute()`.
 #' @param quiet do not message
 #'
 #' @return S3:DNB_output
@@ -397,6 +416,7 @@ DNBfilter <- function(
     avoid_multicore = FALSE,
     only_inner_parallel = FALSE,
     precomputed_cor = TRUE,
+    update_cor_mat = TRUE,
     quiet = FALSE
 ) {
     if (!is(DNB_output, "DNB_output"))
@@ -515,7 +535,8 @@ DNBfilter <- function(
         size_effect = size_effect,
         n_cores = inner_workers,
         avoid_multicore = avoid_multicore,
-        precomputed_cor = precomputed_cor
+        precomputed_cor = precomputed_cor,
+        update_cor_mat = update_cor_mat
     )
     work_func <- function(task, params, quiet_) {
         mycat('Now run ', task$name, '\n', sep = '', quiet = quiet_)
@@ -756,10 +777,10 @@ DNBplot <- function(
 #' @param meta_levels the order of meta group, default ordered by decreasing if NULL, 
 #' 
 #'   use if data is gene expression matrix
-#' @param force_allgene whether force to use all genes from data, default TRUE
+#' @param force_allgene whether to force to use all genes from data, default TRUE
 #' 
 #'   It only works when data is S3:DNB_output.
-#' @param size_effect whether consider the effect of sample size when compute CI of DNB, default TRUE
+#' @param size_effect whether to consider the effect of sample size when compute CI of DNB, default TRUE
 #' @param quiet do not message
 #' @param cor_mat_list a named list of pre-computed correlation matrices (gene x gene) corresponding to each group in meta_levels
 #' 

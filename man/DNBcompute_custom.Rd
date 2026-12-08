@@ -18,7 +18,7 @@ DNBcompute_custom(
 )
 }
 \arguments{
-\item{data}{input data, S4:DNB_output or gene expression matrix}
+\item{data}{input data, S3:DNB_output or gene expression matrix}
 
 \item{module_list}{a customized list of module gene}
 
@@ -30,11 +30,11 @@ DNBcompute_custom(
 
   use if data is gene expression matrix}
 
-\item{force_allgene}{whether force to use all genes from data, default TRUE
+\item{force_allgene}{whether to force to use all genes from data, default TRUE
 
-  It only works when data is S4:DNB_output.}
+  It only works when data is S3:DNB_output.}
 
-\item{size_effect}{whether consider the effect of sample size when compute CI of DNB, default TRUE}
+\item{size_effect}{whether to consider the effect of sample size when compute CI of DNB, default TRUE}
 
 \item{quiet}{do not message}
 
@@ -46,7 +46,7 @@ DNBcompute_custom(
 
 \item{combine_result}{combine the new result with existed @result, default TRUE
 
-  It only works when data is S4:DNB_output.}
+  It only works when data is S3:DNB_output.}
 
 \item{...}{other options for function DNBfilter()}
 }
