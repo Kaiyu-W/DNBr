@@ -133,9 +133,9 @@ The names attribute of args gives the argument names. (same to base::do.call(arg
 
   for potential reuse in DNBfilter(). However, if RAM is insufficient when many genes (e.g. 36000+)
 
-  are provided, @cor_mat may consume a large amount of memory. In this case, it is recommended
+  are provided, @cor_mat may consume a large amount of memory (about 9.7 GiB). In this case, it is 
 
-  to set store_cor_mat = FALSE (which sets @cor_mat to NULL instead of storing the computed matrix) 
+  recommended to set store_cor_mat = FALSE (which sets @cor_mat to NULL instead of storing the computed matrix) 
 
   and fastMode = FALSE (to run each meta group serially, so only one large matrix exists at a time).
 
